@@ -55,6 +55,7 @@ export function PlazaPanel({ track, setTrack, list, next, off, onRoute, live, st
           ) : <p>No more listed stops ahead on this drive.</p>}
         </div>
       )}
+      {track === 'storm' && <p className="muted">Lake Placid to Boston via I‑87 South and I‑90 East.</p>}
       <ol className="plaza-list num" aria-label="Service plazas in driving order">
         {list.map((p) => (
           <li key={p.id} data-state={p.state} data-on={picked === p.id || undefined}>
@@ -67,8 +68,8 @@ export function PlazaPanel({ track, setTrack, list, next, off, onRoute, live, st
           </li>
         ))}
       </ol>
-      {(track === 'day1' || track === 'all') && <p className="muted">Day 1 has no plazas between Stockbridge and Latham.</p>}
-      {(track === 'day2' || track === 'all') && <p className="muted">No plazas with fuel on Day 2. Fill up in Latham and Manchester, then use town exits.</p>}
+      {(track === 'day1' || track === 'all') && <p className="muted">Clifton Park is on the northbound drive to Saratoga.</p>}
+      {(track === 'day2' || track === 'all') && <p className="muted">Fuel up in Latham. Use town exits for gas and breaks on the lake roads.</p>}
       <a className="text-btn" href="https://www.google.com/maps/search/?api=1&query=gas+station+with+restroom" target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden="true" />Gas & Restrooms Near Me<span className="sr">, opens Google Maps in a new tab</span></a>
       <p className="muted">Your location stays on this device. A passenger should use this while driving.</p>
     </div>

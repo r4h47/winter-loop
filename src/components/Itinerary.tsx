@@ -10,14 +10,11 @@ type Props = {
   block: Block | 'All'
   setBlock: (b: Block | 'All') => void
   depart: Depart
-  detour: boolean
-  setDetour: (v: boolean) => void
-  tradeoff: string
   selected: string
   onShowMap: (id: string) => void
 }
 
-export function Itinerary({ stops, day, setDay, block, setBlock, depart, detour, setDetour, tradeoff, selected, onShowMap }: Props) {
+export function Itinerary({ stops, day, setDay, block, setBlock, depart, selected, onShowMap }: Props) {
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
   const onKey = (e: KeyboardEvent) => {
     const next = e.key === 'ArrowRight' || e.key === 'End' ? 2 : e.key === 'ArrowLeft' || e.key === 'Home' ? 1 : null
@@ -49,15 +46,7 @@ export function Itinerary({ stops, day, setDay, block, setBlock, depart, detour,
           </div>
         </div>
         <div id="day-panel" role="tabpanel" aria-labelledby={`tab-${day}`} tabIndex={0} className="day">
-          {day === 2 && (
-            <div className="detour">
-            <label className="check">
-              <input type="checkbox" checked={detour} onChange={(e) => setDetour(e.target.checked)} name="detour" />
-              <span>Include the Saratoga Springs detour</span>
-            </label>
-            <p className="muted num">{tradeoff}</p>
-            </div>
-          )}
+          {day === 2 && <p className="lede num">Leave Latham at 6 AM. Allow over four hours from Heart Lake to Lake Willoughby via Crown Point. Expect Boston around 11 PM, an hour later than the original target, before extra stops or snow delays.</p>}
           {shown.map((b) => {
             const items = list.filter((s) => s.block === b)
             if (!items.length) return null
@@ -83,10 +72,10 @@ function StopRow({ stop: s, on, onShowMap }: { stop: Stop; on: boolean; onShowMa
         {s.leg && info && (
           <p className="leg">
             <Car size={16} aria-hidden="true" />
-            <span><b>{s.leg.label}, leaving {s.leg.leave?.replace(' ', '\u00a0')}</b>, {s.leg.road}. <span className="num">{Math.round(info.miles)}&nbsp;mi, {duration(info.minutes)} drive, {duration(buffer(s))} spare.</span></span>
+            <span><b>{s.leg.label}, leaving {s.leg.leave?.replace(' ', '\u00a0')}</b>, {s.leg.road}. <span className="num">{Math.round(info.miles)}&nbsp;mi, {duration(info.minutes)} drive{buffer(s) > 0 ? `, ${duration(buffer(s))} spare` : ', no spare time'}.</span></span>
           </p>
         )}
-        <h4>{s.title}<em className="badge status num">{s.status}</em>{s.optional && <em className="badge">Optional</em>}</h4>
+        <h4>{s.title}<em className="badge status num">{s.status}</em></h4>
         <p className="stop-text">{s.text}</p>
         {(s.booking || s.tip) && (
           <dl className="notes">

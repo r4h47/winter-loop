@@ -7,7 +7,7 @@ export const toMinutes = (t: string) => {
 
 export const toTime = (n: number) => {
   const d = ((n % 1440) + 1440) % 1440
-  return `${Math.floor(d / 60) % 12 || 12}:${String(d % 60).padStart(2, '0')} ${d < 720 ? 'AM' : 'PM'}`
+  return `${Math.floor(d / 60) % 12 || 12}:${String(d % 60).padStart(2, '0')} ${d < 720 ? 'AM' : 'PM'}${n >= 1440 ? ' (+1d)' : ''}`
 }
 
 const eastern = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })

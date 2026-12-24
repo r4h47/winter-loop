@@ -25,6 +25,7 @@ function SharePicker({ costs, shared, onChange, label }: { costs: CostState; sha
 function Payers({ costs, value, onChange, label, id }: { costs: CostState; value: number; onChange: (n: number) => void; label: string; id?: string }) {
   return (
     <select id={id} name={`payer-${label}`} aria-label={id ? undefined : `${label}, paid by`} autoComplete="off" value={Math.min(value, costs.people - 1)} onChange={(e) => onChange(Number(e.target.value))}>
+      {label === 'Hotel' && <option value={-1}>Choose…</option>}
       {Array.from({ length: costs.people }, (_, i) => <option key={i} value={i}>{nameOf(costs, i)}</option>)}
     </select>
   )
@@ -34,22 +35,23 @@ export function Costs({ costs, setCosts, miles }: Props) {
   const { state, copy } = useCopy()
   const { people, mode } = costs
   const name = (i: number) => nameOf(costs, i)
-  const { rows, owes, total, moves } = tally(costs)
-  const range = planRange(miles, costs.beds)
-  const level = levels.find(([l]) => { const p = preset(l, miles, costs.beds); return costRows.every((r) => p[r.id] === costs.amounts[r.id]) })?.[0]
+  const { rows, owes, total, moves, pending } = tally(costs)
+  const settlement = pending ? "Choose who paid for the hotel to see transfers." : "Everyone is even."
+  const range = planRange(miles, costs.amounts.motel)
+  const level = levels.find(([l]) => { const p = preset(l, miles, costs.amounts.motel); return costRows.every((r) => p[r.id] === costs.amounts[r.id]) })?.[0]
   const even = Math.max(...owes) - Math.min(...owes) <= costRows.length
   const setPeople = (d: number) => setCosts((c) => ({ ...c, people: Math.max(1, Math.min(MAX, c.people + d)) }))
   const row = (id: CostId) => rows[costRows.findIndex((r) => r.id === id)]
 
   const summary = [
     `Winter Loop ${mode === 'plan' ? 'estimate' : 'actual costs'}: ${usd2(total / 100)} total`,
-    ...rows.map((r) => `${r.label}: ${usd2(r.cents / 100)}, paid by ${name(r.payer)}${r.who.length < people ? `, shared by ${r.who.map(name).join(', ')}` : ''}`),
+    ...rows.map((r) => `${r.label}: ${usd2(r.cents / 100)}, paid by ${r.payer < 0 ? "unassigned" : name(r.payer)}${r.who.length < people ? `, shared by ${r.who.map(name).join(', ')}` : ''}`),
     '',
     'Shares:',
     ...owes.map((n, i) => `${name(i)}: ${usd2(n / 100)}`),
     '',
     'Who owes whom:',
-    ...(moves.length ? [] : ['Everyone is even.']),
+    ...(moves.length ? [] : [settlement]),
     ...moves.map((m) => `${name(m.from)} pays ${name(m.to)} ${usd2(m.amount / 100)}`),
   ].join('\n')
 
@@ -57,6 +59,7 @@ export function Costs({ costs, setCosts, miles }: Props) {
     <section id="costs" className="section" aria-labelledby="costs-h" tabIndex={-1}>
       <div className="wrap">
         <h2 id="costs-h">Cost Splitter</h2>
+        <p className="lede num">The original $401–$476 budget assumed 770 miles. Fuel now reflects the mapped {miles} miles. The refundable $50 deposit stays out of the split.</p>
         <div className="cost-grid">
           <div className="cost-main">
             <div className="cost-modes">
@@ -66,38 +69,38 @@ export function Costs({ costs, setCosts, miles }: Props) {
               {mode === 'plan' && (
                 <div className="chips" role="group" aria-label="Fill in plan estimates">
                   {levels.map(([l, t]) => (
-                    <button key={l} type="button" className="chip" aria-pressed={level === l} onClick={() => setCosts((c) => ({ ...c, amounts: preset(l, miles, c.beds) }))}>{t}</button>
+                    <button key={l} type="button" className="chip" aria-pressed={level === l} onClick={() => setCosts((c) => ({ ...c, amounts: preset(l, miles, c.amounts.motel) }))}>{t}</button>
                   ))}
                 </div>
               )}
             </div>
-            {mode === 'plan' ? (
-              <table className="cost-table">
+            <table className="cost-table">
                 <thead><tr><th scope="col">Expense</th><th scope="col">Group total</th><th scope="col">Paid By</th><th scope="col" className="r">Each</th></tr></thead>
                 <tbody>
-                  {costRows.map((r) => {
+                  {costRows.filter(r => mode === 'plan' || r.id === 'motel').map((r) => {
                     const who = row(r.id).who
+                    const value = r.id === 'motel' && !costs.hotelPaid && mode === 'actual' ? '' : costs.amounts[r.id]
                     return (
                       <tr key={r.id}>
                         <th scope="row">
                           <span>{r.label}</span>
-                          <small className="num">{r.id === 'gas' ? `${Math.round(miles)} miles on this route` : r.id === 'motel' ? (costs.beds === 'two' ? '2 rooms' : '1 room plus an extra bed') : r.detail}</small>
+                          <small className="num">{r.id === 'gas' ? `${Math.round(miles)} miles on this route` : r.id === 'motel' && costs.hotelPaid ? 'Paid · ' + r.detail : r.detail}</small>
                           <details className="share">
                             <summary>{who.length === people ? `Shared by all ${people}` : `Shared by ${who.length} of ${people}`}</summary>
                             <SharePicker costs={costs} shared={costs.shared[r.id]} label={r.label} onChange={(v) => setCosts((c) => ({ ...c, shared: { ...c.shared, [r.id]: v } }))} />
                           </details>
                         </th>
                         <td>
-                          <span className="money"><i aria-hidden="true">$</i><input className="num" type="number" inputMode="decimal" min="0" max="99999" step="any" name={`cost-${r.id}`} autoComplete="off" aria-label={`${r.label}, group total in dollars`} value={costs.amounts[r.id]} onChange={(e) => { const v = e.target.value; setCosts((c) => ({ ...c, amounts: { ...c.amounts, [r.id]: v } })) }} /></span>
+                          <span className="money"><i aria-hidden="true">$</i><input className="num" type="number" inputMode="decimal" min="0" max="99999" step="any" placeholder={r.id === 'motel' ? 'Paid…' : undefined} name={`cost-${r.id}`} autoComplete="off" aria-label={`${r.label}, group total in dollars`} value={value} onChange={(e) => { const v = e.target.value; setCosts((c) => ({ ...c, hotelPaid: r.id === 'motel' ? !!toCents(v) : c.hotelPaid, amounts: { ...c.amounts, [r.id]: v } })) }} /></span>
                         </td>
                         <td><Payers costs={costs} label={r.label} value={costs.payers[r.id]} onChange={(v) => setCosts((c) => ({ ...c, payers: { ...c.payers, [r.id]: v } }))} /></td>
-                        <td className="r num">{usd2(toCents(costs.amounts[r.id]) / who.length / 100)}</td>
+                        <td className="r num">{usd2(toCents(value) / who.length / 100)}</td>
                       </tr>
                     )
                   })}
                 </tbody>
               </table>
-            ) : <Receipts costs={costs} setCosts={setCosts} />}
+            {mode === 'actual' && <Receipts costs={costs} setCosts={setCosts} />}
             <fieldset className="names">
               <legend>Group Roster</legend>
               <div className="stepper">
@@ -121,7 +124,7 @@ export function Costs({ costs, setCosts, miles }: Props) {
             <h3>Who Owes Whom</h3>
             {moves.length ? (
               <ul className="moves">{moves.map((m) => <li key={`${m.from}-${m.to}`}><span>{name(m.from)} pays {name(m.to)}</span><b className="num">{usd2(m.amount / 100)}</b></li>)}</ul>
-            ) : <p className="muted">Everyone is even.</p>}
+            ) : <p className="muted">{settlement}</p>}
             <button type="button" className="btn-primary wide" disabled={state === 'pending'} onClick={() => copy(summary)}>
               {state === 'pending' ? <LoaderCircle className="spin" size={16} aria-hidden="true" /> : state === 'done' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
               {state === 'pending' ? 'Copying…' : state === 'done' ? 'Breakdown Copied' : 'Copy Breakdown'}
@@ -175,12 +178,12 @@ function Receipts({ costs, setCosts }: { costs: CostState; setCosts: Update }) {
             )
           })}
         </ul>
-      ) : <p className="cond-note">No receipts yet. Add the first one below.</p>}
+      ) : <p className="cond-note">{costs.hotelPaid ? 'The hotel is included. Add other receipts below.' : 'Enter the paid hotel total above and other receipts below.'}</p>}
       {gone && <button type="button" className="text-btn" onClick={() => { setCosts((c) => ({ ...c, receipts: [...c.receipts, gone] })); setGone(null) }}><RotateCcw size={16} aria-hidden="true" />Undo Remove {gone.label}</button>}
       <form onSubmit={add} noValidate className="receipt-form">
         <div>
           <label htmlFor="receipt-label">Expense</label>
-          <input id="receipt-label" name="receipt-label" type="text" autoComplete="off" maxLength={40} placeholder="Dinner in Colonie…" value={label} aria-invalid={error?.field === 'label'} aria-describedby="receipt-error" onChange={(e) => { setLabel(e.target.value); setError(null) }} />
+          <input id="receipt-label" name="receipt-label" type="text" autoComplete="off" maxLength={40} placeholder="Dinner in Latham…" value={label} aria-invalid={error?.field === 'label'} aria-describedby="receipt-error" onChange={(e) => { setLabel(e.target.value); setError(null) }} />
         </div>
         <div>
           <label htmlFor="receipt-amount">Amount</label>

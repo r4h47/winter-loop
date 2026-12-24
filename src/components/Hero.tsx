@@ -14,7 +14,7 @@ function Countdown({ depart }: { depart: Depart }) {
   }, [])
   const start = departures[depart].days[0].getTime()
   const left = start - now
-  if (left <= 0) return <p className="countdown-done">{now > start + 42 * 3600e3 ? 'Trip complete' : 'On the road now'}</p>
+  if (left <= 0) return <p className="countdown-done">{now > start + 41 * 3600e3 ? 'Trip complete' : 'On the road now'}</p>
   const s = Math.floor(left / 1000)
   const parts = [[Math.floor(s / 86400), 'days'], [Math.floor(s / 3600) % 24, 'hours'], [Math.floor(s / 60) % 60, 'min'], [s % 60, 'sec']] as const
   return (
@@ -23,12 +23,12 @@ function Countdown({ depart }: { depart: Depart }) {
       {parts.map(([n, l], i) => (
         <div key={l} aria-hidden="true"><b>{i ? pad(n) : n}</b><span>{l}</span></div>
       ))}
-      <p>until we leave Boston at 6:30&nbsp;AM</p>
+      <p>until we leave Boston at 6:00&nbsp;AM</p>
     </div>
   )
 }
 
-export function Hero({ depart, setDepart, miles, price }: { depart: Depart; setDepart: (d: Depart) => void; miles: number; price: string }) {
+export function Hero({ depart, miles, price }: { depart: Depart; miles: number; price: string }) {
   return (
     <section className="hero" id="top" aria-labelledby="title">
       <img
@@ -40,19 +40,17 @@ export function Hero({ depart, setDepart, miles, price }: { depart: Depart; setD
       />
       <div className="wrap hero-body">
         <h1 id="title">A Two-Day Winter Loop From&nbsp;Boston</h1>
-        <p className="hero-sub">The Berkshires, upstate New York, and southern Vermont. About {price} each.</p>
+        <p className="hero-sub">From the Berkshires to Lake Placid and Lake Willoughby. <span className="hero-price num">About {price} each.</span></p>
         <p className="hero-names">{new Intl.ListFormat('en-US').format(roster)}</p>
         <div className="pill">
           <div className="pill-seg pill-where">
             <span>Route</span>
-            <strong>Boston, Berkshires, Albany, Vermont</strong>
+            <strong>Boston, Latham, Adirondacks, Vermont</strong>
           </div>
-          <label className="pill-seg">
+          <div className="pill-seg">
             <span>Dates</span>
-            <select name="depart" value={depart} onChange={(e) => setDepart(e.target.value as Depart)} autoComplete="off">
-              {(Object.keys(departures) as Depart[]).map((k) => <option key={k} value={k}>{departures[k].short}</option>)}
-            </select>
-          </label>
+            <strong className="num">{departures[depart].short.replace(/\s*–\s*/g, '–')}, 2026</strong>
+          </div>
           <div className="pill-seg pill-drive">
             <span>Drive</span>
             <strong className="num">{Math.round(miles)}&nbsp;miles</strong>

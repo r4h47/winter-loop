@@ -4,16 +4,21 @@ import { departures, type Depart } from '../data/trip'
 
 const places = [
   { key: 'Albany', day: 0, at: [42.65, -73.76] },
-  { key: 'Saratoga Springs', day: 1, at: [43.08, -73.78] },
+  { key: 'Saratoga Springs', day: 0, at: [43.08, -73.78] },
+  { key: 'Lake Placid', day: 1, at: [44.28, -73.98] },
+  { key: 'Westmore', day: 1, at: [44.72, -72.03] },
   { key: 'Manchester', day: 1, at: [43.18, -73.06] },
   { key: 'Boston', day: 1, at: [42.36, -71.06] },
 ] as const
 
 /* AlAdhan, ISNA angles, Hanafi Asr, at the place the schedule puts you. */
 type Prayer = [time: string, place: string]
-const day1: Prayer[] = [['5:48 AM', 'Boston'], ['7:15 AM', 'Worcester'], ['11:54 AM', 'Pittsfield'], ['2:46 PM', 'Albany'], ['4:28 PM', 'Albany'], ['5:53 PM', 'Albany']]
-const day2 = (fajr: string, dhuhr: string, asr: string, isha: string): Prayer[] => [[fajr, 'Latham'], ['7:25 AM', 'Latham'], [dhuhr, 'Saratoga'], [asr, 'Bennington'], ['4:24 PM', 'Manchester'], [isha, 'Manchester']]
-const prayer: Record<Depart, Prayer[][]> = { '26': [day1, day2('5:59 AM', '11:56 AM', '2:43 PM', '5:49 PM')], '27': [day1, day2('6:00 AM', '11:57 AM', '2:44 PM', '5:50 PM')] }
+const prayer: Record<Depart, Prayer[][]> = {
+  '28': [
+    [['5:48 AM', 'Boston'], ['7:15 AM', 'Worcester'], ['11:55 AM', 'Pittsfield'], ['2:47 PM', 'Albany'], ['4:28 PM', 'Saratoga'], ['5:54 PM', 'Latham']],
+    [['6:00 AM', 'Latham'], ['7:29 AM', 'Schroon'], ['11:54 AM', 'Richmond'], ['2:33 PM', 'Westmore'], ['4:21 PM', 'Woodstock'], ['5:51 PM', 'Manchester']],
+  ],
+}
 const cols = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']
 
 const sky = (c: number) =>
@@ -100,7 +105,7 @@ export function Conditions({ depart }: { depart: Depart }) {
             <thead><tr><th scope="col"><span className="sr">Time</span></th>{[1, 2].map((d) => <th scope="col" key={d}>Day {d}</th>)}</tr></thead>
             <tbody>{cols.map((c, i) => <tr key={c}><th scope="row">{c}</th>{prayer[depart].map((r, d) => <td key={d}><b>{r[i][0].replace(' ', '\u00a0')}</b> <span>{r[i][1]}</span></td>)}</tr>)}</tbody>
           </table>
-        <p className="muted">Hanafi Asr, ISNA angles for Fajr and Isha. Maghrib is sunset. Towns follow the schedule, so use your local time if you run late.</p>
+        <p className="muted">Hanafi Asr, ISNA angles for Fajr and Isha. Maghrib is sunset. Times are local to the listed towns. Check your current location on driving days.</p>
       </div>
     </div>
   )

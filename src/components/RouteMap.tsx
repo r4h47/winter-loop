@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, ExternalLink, Fuel, Maximize, Minus, Plus } from 'lucide-react'
+import { ExternalLink, Fuel, Maximize, Minus, Plus } from 'lucide-react'
 import map from '../data/map.json'
-import { directionsUrl, duration, legInfo, totals, type Day, type PointKey, type Stop } from '../data/trip'
+import { directions, routeParts, duration, legInfo, totals, type Day, type PointKey, type Stop } from '../data/trip'
+import { arrange } from '../lib/markers'
 import { useCamera } from '../lib/camera'
 import { plazaList, project, type Track } from '../lib/plazas'
 import type { useLive } from '../lib/location'
@@ -9,15 +10,14 @@ import { Photo } from './Photo'
 import { PlazaPanel } from './PlazaPanel'
 
 export type View = 'all' | 'day1' | 'day2'
-type Props = { stops: Stop[]; view: View; setView: (v: View) => void; motel: string; selected: string; onSelect: (id: string) => void; onOpen: (id: string) => void; today: Day | null; track: Track | null; setTrack: (t: Track | null) => void; gps: ReturnType<typeof useLive> }
+type Props = { stops: Stop[]; view: View; setView: (v: View) => void; selected: string; onSelect: (id: string) => void; onOpen: (id: string) => void; today: Day | null; track: Track | null; setTrack: (t: Track | null) => void; gps: ReturnType<typeof useLive> }
 
-const leftSide = new Set<PointKey>(['plaza', 'latham', 'saratoga', 'stockbridge', 'manchester'])
-const short: Record<string, string> = { boston: 'Boston', stockbridge: 'Stockbridge', pittsfield: 'Pittsfield', plaza: 'Albany', latham: 'Latham', saratoga: 'Saratoga', silk: 'Bennington', manchester: 'Manchester' }
+const short: Record<string, string> = { boston: 'Boston', stockbridge: 'Stockbridge', pittsfield: 'Pittsfield', plaza: 'Albany', latham: 'Latham', saratoga: 'Saratoga', placid: 'Mirror Lake', heart: 'Heart Lake', willoughby: 'Willoughby', silk: 'Silk Road', monument: 'Bennington', manchester: 'Manchester' }
 /* Southern Quebec, so zooming out does not show the border as a coastline. */
 const north45 = project(-72, 44.99)[1]
 const views: [View, string][] = [['all', 'Full Route'], ['day1', 'Day 1'], ['day2', 'Day 2']]
 
-export function RouteMap({ stops, view, setView, motel, selected, onSelect, onOpen, today, track, setTrack, gps }: Props) {
+export function RouteMap({ stops, view, setView, selected, onSelect, onOpen, today, track, setTrack, gps }: Props) {
   const [picked, setPicked] = useState('')
   const [near, setNear] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -41,13 +41,13 @@ export function RouteMap({ stops, view, setView, motel, selected, onSelect, onOp
     return [...seen.entries()]
   }, [stops])
 
-  // Fit the visible stops to the canvas. Narrow screens drop Boston from the fit so the western stops stay tappable.
+  // Fit the visible stops to the canvas.
   const fit = useMemo(() => {
     const { w, h } = size
     if (!w) return null
     if (track) {
       // Plaza mode: frame the plazas and you, or just you and the next one.
-      const whole = track === 'all' ? points.map(([k]) => map.points[k]) : []
+      const whole = track === 'storm' ? [map.points.placid, map.points.boston] : points.filter(([,ss]) => ss.some(s => track === 'all' || track === `day${s.day}`)).map(([k]) => map.points[k])
       const focus = near && me ? [me, ...(road.next ? [road.next.at] : [])] : [...whole, ...road.list.map((p) => p.at), ...(me && road.onRoute ? [me] : [])]
       const xs = focus.map((p) => p[0])
       const ys = focus.map((p) => p[1])
@@ -58,36 +58,37 @@ export function RouteMap({ stops, view, setView, motel, selected, onSelect, onOp
       return { k, x: w / 2 - k * cx, y: h / 2 - k * cy }
     }
     const narrow = w < 600
-    const keepBoston = view === 'all'
-    const keys = points.filter(([k, ss]) => (k !== 'boston' || keepBoston) && ss.some((s) => view === 'all' || view === `day${s.day}`)).map(([k]) => map.points[k])
+    const keys = points.filter(([, ss]) => ss.some((s) => view === 'all' || view === `day${s.day}`)).map(([k]) => map.points[k])
     const xs = keys.map((p) => p[0])
     const ys = keys.map((p) => p[1])
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-    const padL = view === 'all' && narrow ? 74 : narrow ? 82 : 92
-    const padR = keepBoston ? (narrow ? 36 : 32) : narrow ? 45 : 120
-    const padY = 56
-    const padB = 92
+    const padL = narrow ? 28 : 64
+    const padR = padL
+    const padY = narrow ? 36 : 56
+    const padB = narrow ? 80 : 92
     const k = Math.min((w - padL - padR) / (x1 - x0), (h - padY - padB) / (y1 - y0))
     return { k, x: padL + (w - padL - padR - k * (x1 - x0)) / 2 - k * x0, y: padY + (h - padY - padB - k * (y1 - y0)) / 2 - k * y0 }
   }, [size, view, points, road, near, me, track])
 
   const cam = useCamera(box, fit, size, `${view}|${track}|${near}`, road.list.find((p) => track && p.id === picked)?.at ?? (track ? (me ?? road.list[0]?.at) : undefined) ?? map.points[stops.find((s) => s.id === selected)?.point ?? 'stockbridge'])
-  const small = size.w < 600
   const t = cam.frame
-  const closeUp = !!t && t.k > 1.5
-  const mini = small && view === 'all' && !closeUp
-
-  const at = (p: number[]) => (t ? { transform: `translate(${t.k * p[0] + t.x}px, ${t.k * p[1] + t.y}px)` } : undefined)
-  const clear = (p: number[]) => {
-    if (!t) return false
-    const [x, y] = [t.k * p[0] + t.x, t.k * p[1] + t.y]
-    return x > 56 && x < size.w - 56 && y > 16 && y < size.h - 16
-  }
+  const stopPins = points.flatMap(([key, ss], i) => {
+    const stop = ss.find(s => s.id === selected && inView(s.day)) ?? ss.find(s => inView(s.day))
+    if (!stop || track) return []
+    return [{ key, stop, n: i + 1, label: short[key], at: map.points[key], priority: stop.id === selected ? 5 : ['boston','placid','willoughby','manchester','latham'].includes(key) ? 3 : 2 }]
+  })
+  const fuelPins = road.list.filter((p, i, list) => list.findIndex(q => q.lon === p.lon && q.lat === p.lat) === i || p.state === 'next' || p.id === picked)
+    .filter((p, _, list) => !list.some(q => q !== p && q.lon === p.lon && q.lat === p.lat && (q.id === picked || (p.id !== picked && q.state === 'next'))))
+    .map(p => ({ ...p, key: p.id, label: track || p.state === 'next' ? p.name : '', priority: p.id === picked || p.state === 'next' ? 4 : 1 }))
+  const pins = t && arrange([...stopPins, ...fuelPins], t, size)
+  const move = (x: number, y: number) => ({ transform: `translate(${x}px, ${y}px)` })
+  const list = stops.filter(s => inView(s.day))
+  const places = list.filter(s => view !== 'all' || s.id !== 'breakfast').flatMap(s => [...(s.via ?? []), s.query])
+  const parts = routeParts(stops, view)
   const legs = stops.flatMap((s) => (s.leg ? s.leg.legs.map((k) => ({ k, day: s.day })) : [])).sort((a, b) => Number(inView(a.day)) - Number(inView(b.day)))
   const sum = totals(stops.filter((s) => inView(s.day)))
-  const cur = stops.find((s) => s.id === selected) ?? stops[0]
+  const cur = list.find((s) => s.id === selected) ?? list[1]
   const drawn = track === 'storm' ? [...legs.map((l) => ({ ...l, on: false })), { k: 'storm' as const, day: 1 as Day, on: true }] : legs.map((l) => ({ ...l, on: inView(l.day) }))
-  const bostonOff = !!t && t.k * map.points.boston[0] + t.x > size.w
 
   return (
     <section id="map" className="section soft" aria-labelledby="map-h" tabIndex={-1}>
@@ -113,29 +114,30 @@ export function RouteMap({ stops, view, setView, motel, selected, onSelect, onOp
                     {drawn.map((l) => <path key={l.k} d={map.legs[l.k].d} className={`m-leg d${l.day}${l.on ? '' : ' off'}`} />)}
                   </g>
                 )}
+                {pins && [...pins].map(([id, p]) => <line key={id} x1={p.ox} y1={p.oy} x2={p.x} y2={p.y} stroke="var(--muted)" />)}
               </svg>
-              {t && map.labels.filter((l) => !mini && clear(l.at)).map((l) => <span key={l.name} className="m-state" aria-hidden="true" style={at(l.at)}><i>{l.name}</i></span>)}
-              {t && road.list.map((p, i) => (
-                <button key={p.id} type="button" className={`pin plaza ${i % 2 ? 'below' : 'above'}${track && track !== 'all' ? '' : ' small'}`} style={at(p.at)} data-state={p.state} data-bare={(p.state !== 'next' && picked !== p.id && !closeUp && (size.w < 600 || !track || track === 'all')) || undefined} aria-pressed={picked === p.id} onClick={() => {
-                  setPicked(p.id)
-                  if (!track) setTrack(view)
-                }}>
-                  <span className="dot"><Fuel size={14} aria-hidden="true" /></span><span className="pin-label">{p.name}</span>{p.state === 'next' && <span className="sr">, next ahead</span>}
-                </button>
-              ))}
-              {t && track && me && <span className="me" style={at(me)} role="img" aria-label="You are here"><i /></span>}
-              {t && (!track || track === 'all') && points.map(([k, ss], i) => {
-                const s = ss.find((x) => inView(x.day)) ?? ss[0]
+              {pins && fuelPins.map(p => {
+                const pin = pins.get(p.key)
+                if (!pin) return null
                 return (
-                  <button key={k} type="button" className={`pin ${(k === 'saratoga' || (!mini && (k === 'manchester' || k === 'pittsfield'))) && small ? 'above' : leftSide.has(k) && !(k === 'manchester' && mini) ? 'left' : k === 'boston' || (k === 'silk' && size.w < 600) ? 'below' : 'right'}`} style={at(map.points[k])} data-day={s.day} data-mini={mini || undefined} data-named={(!track && ['boston', 'saratoga', 'stockbridge', 'manchester'].includes(k)) || undefined} hidden={(k === 'boston' && bostonOff) || !ss.some((x) => inView(x.day))} aria-pressed={ss.some((x) => x.id === selected)} onClick={() => {
-                    if (track) setTrack(null)
-                    onSelect(s.id)
+                  <button key={p.id} type="button" className={`pin plaza small ${pin.side}`} style={move(pin.x, pin.y)} data-state={p.state} aria-label={p.name + (p.state === 'next' ? ', next ahead' : '')} aria-pressed={picked === p.id} onClick={() => {
+                    setPicked(p.id)
+                    if (!track) setTrack(view)
                   }}>
-                    <span className="dot num">{i + 1}</span>{' '}<span className="pin-label">{short[k]}</span><span className="sr">: {ss.map((x) => `${x.title}, Day ${x.day}`).join('; ')}</span>
+                    <span className="dot"><Fuel size={14} aria-hidden="true" /></span>{pin.side && <span className="pin-label">{p.name}</span>}
                   </button>
                 )
               })}
-              {bostonOff && !track && !cam.moved && <span className="edge">Boston<ArrowRight size={14} aria-hidden="true" /></span>}
+              {t && track && me && <span className="me" style={move(me[0] * t.k + t.x, me[1] * t.k + t.y)} role="img" aria-label="You are here"><i /></span>}
+              {pins && stopPins.map(p => {
+                const pin = pins.get(p.key)
+                if (!pin) return null
+                return (
+                  <button key={p.key} type="button" className={`pin ${pin.side}`} style={move(pin.x, pin.y)} data-day={p.stop.day} aria-pressed={p.stop.id === cur.id} onClick={() => onSelect(p.stop.id)}>
+                    <span className="dot num">{p.n}</span>{' '}<span className={pin.side ? 'pin-label' : 'sr'}>{p.label}</span><span className="sr">, {p.stop.title}, Day {p.stop.day}</span>
+                  </button>
+                )
+              })}
             </div>
             <div className="zoom" role="group" aria-label="Map zoom">
               <button type="button" aria-label="Zoom in" disabled={!cam.canIn} onClick={() => cam.step(1.6)}><Plus size={20} aria-hidden="true" /></button>
@@ -151,6 +153,11 @@ export function RouteMap({ stops, view, setView, motel, selected, onSelect, onOp
           {track ? (
             <PlazaPanel track={track} setTrack={(x) => { setPicked(''); setTrack(x) }} {...road} live={live} start={gps.start} stop={() => { setNear(false); gps.stop() }} picked={picked} onPick={setPicked} />
           ) : <div className="map-side" aria-live="polite">
+            <label className="stop-picker">Selected stop
+              <select name="map-stop" value={cur.id} onChange={e => onSelect(e.target.value)}>
+                {list.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
+              </select>
+            </label>
             {cur.photo && <Photo name={cur.photo.name} alt={cur.photo.alt} sizes="(min-width: 1128px) 360px, calc(100vw - 48px)" />}
             <p className="num muted">Day {cur.day}, {cur.time}{cur.until !== cur.time && ` to ${cur.until}`}</p>
             <h3>{cur.title}</h3>
@@ -158,9 +165,13 @@ export function RouteMap({ stops, view, setView, motel, selected, onSelect, onOp
             {cur.leg && <p className="num">{Math.round(legInfo(cur.leg).miles)}&nbsp;miles, {duration(legInfo(cur.leg).minutes)}</p>}
             <div className="btns">
               <button type="button" className="btn-primary" onClick={() => onOpen(cur.id)}>Open in Itinerary</button>
-              <a className="btn-secondary" href={directionsUrl(stops, view, motel)} target="_blank" rel="noreferrer">Open in Google Maps<ExternalLink size={16} aria-hidden="true" /><span className="sr">: {views.find(([v]) => v === view)?.[1]} directions, opens in a new tab</span></a>
+              <a className="btn-secondary" href={directions(places)} target="_blank" rel="noreferrer">Open in Google Maps<ExternalLink size={16} aria-hidden="true" /><span className="sr">: {views.find(([v]) => v === view)?.[1]} directions, opens in a new tab</span></a>
             </div>
-            <p className="muted">Directions cover {view === 'all' ? 'the full route' : view === 'day1' ? 'Day 1' : 'Day 2'}, every stop in order.</p>
+            <details className="map-parts">
+              <summary>Directions in shorter sections</summary>
+              <p className="muted">Google Maps can drop stops on long routes. Open these sections in order to keep every waypoint.</p>
+              {parts.map(p => <a className="text-btn" key={p.label} href={p.url} target="_blank" rel="noreferrer">{p.label}<ExternalLink size={16} aria-hidden="true" /></a>)}
+            </details>
           </div>}
         </div>
       </div>

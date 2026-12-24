@@ -1,4 +1,4 @@
-// Regenerates src/data/map.json from us-atlas state outlines and OSRM route geometry.
+// Regenerates src/data/map.json from us-atlas state outlines and Valhalla route geometry.
 import fs from 'node:fs'
 import { geoMercator, geoPath } from 'd3-geo'
 import { feature, mesh } from 'topojson-client'

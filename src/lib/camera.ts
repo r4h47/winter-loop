@@ -25,7 +25,7 @@ export function useCamera(box: RefObject<HTMLDivElement | null>, fit: Frame | nu
   })
 
   const set = useCallback((z: number, cx: number, cy: number) => {
-    setState({ scene: live.current.scene, cam: { z: clamp(z, MIN, MAX), cx: clamp(cx, 100, 1450), cy: clamp(cy, 150, 950) } })
+    setState({ scene: live.current.scene, cam: { z: clamp(z, MIN, MAX), cx: clamp(cx, 100, 1450), cy: clamp(cy, -600, 950) } })
   }, [])
 
   /** Scales by `by`, keeping the map point under (px, py) in place. */

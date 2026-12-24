@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, Clock, Fuel, MapPin, Navigation, RotateCcw } from 'lucide-react'
-import { departures, duration, legInfo, motels, type Day, type Depart, type Stop } from '../data/trip'
+import { departures, duration, legInfo, hotel, type Day, type Depart, type Stop } from '../data/trip'
 import { easternNow, toMinutes, toTime, tripDayToday } from '../lib/clock'
 import { useStored } from '../lib/hooks'
 
@@ -13,15 +13,14 @@ const valid = (v: unknown): v is State => {
 }
 
 function warning(stop: Stop, arrive: number) {
-  if (stop.id === 'plaza' && arrive >= 18 * 60) return 'The last skating session will be over. Go straight to the motel.'
-  if (stop.id === 'plaza' && arrive > 16 * 60) return 'You will miss the 4:00 PM start. The session still runs to 6:00 PM.'
-  if (stop.id === 'bennington' && arrive > 15 * 60) return 'Sunset is 4:24 PM. Keep the bridges short to see them in daylight.'
-  if (stop.id === 'manchester' && arrive > 16 * 60 + 24) return 'You will arrive after sunset. Head straight to dinner and the shops.'
+  if (stop.id === 'latham' && arrive >= 21 * 60) return 'Call the hotel before a late arrival on ' + hotel.phone + '.'
+  if (stop.id === 'willoughby' && arrive >= 16 * 60) return 'Sunset is around 4:16 PM. Skip the overlook if it is too dark.'
+  if (stop.id === 'home' && arrive >= 1440) return 'Arrival falls on Wednesday, December 30.'
   return ''
 }
 
-export function TripDay({ stops, depart, motel, onPlazas }: { onPlazas: (d: Day) => void; stops: Stop[]; depart: Depart; motel: string }) {
-  const [s, set] = useStored<State>('winter-loop:trip-day', start, valid)
+export function TripDay({ stops, depart, onPlazas }: { onPlazas: (d: Day) => void; stops: Stop[]; depart: Depart }) {
+  const [s, set] = useStored<State>('winter-loop:trip-day-20261228', start, valid)
   const [today, setToday] = useState(() => tripDayToday(depart))
   useEffect(() => {
     const tick = () => setToday(tripDayToday(depart))
@@ -41,12 +40,11 @@ export function TripDay({ stops, depart, motel, onPlazas }: { onPlazas: (d: Day)
   const prev = list[at - 1]
   const need = next.leg ? legInfo(next.leg).minutes : 0
   const arrive = toMinutes(next.time) + s.late
-  const lodging = motels.find((m) => m.id === motel)
-  const address = next.id === 'latham' && lodging ? lodging.address : next.query
-  const nav = `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(address)}`
-  /** Skating ends at 6:00 PM whatever time you arrive, so a late start there does not delay check-in. */
-  const rinkAt = list.findIndex((x) => x.id === 'plaza')
-  const lateAt = (i: number) => (i < s.at ? 0 : rinkAt >= s.at && i > rinkAt && toMinutes(list[rinkAt].time) + s.late <= 18 * 60 ? 0 : s.late)
+  const address = next.id === 'willoughby' ? 'South End Parking, VT‑5A, Westmore, VT' : next.query
+  const params = new URLSearchParams({ api: '1', travelmode: 'driving', destination: next.query })
+  if (next.via) params.set('waypoints', next.via.join('|'))
+  const nav = 'https://www.google.com/maps/dir/?' + params
+  const lateAt = (i: number) => i < s.at ? 0 : s.late
   const note = finished ? '' : warning(next, arrive)
 
   const go = (p: Partial<State>) => set((x) => ({ ...x, ...p }))
@@ -54,7 +52,7 @@ export function TripDay({ stops, depart, motel, onPlazas }: { onPlazas: (d: Day)
     const now = easternNow().minutes
     go({ left: now, late: Math.min(720, Math.max(0, now + need - toMinutes(next.time))) })
   }
-  const arrived = () => go({ at: at + 1, left: undefined, late: next.id === 'plaza' && arrive <= 18 * 60 ? 0 : s.late })
+  const arrived = () => go({ at: at + 1, left: undefined, late: s.late })
 
   return (
     <section id="trip-day" className="section soft" aria-labelledby="trip-day-h" tabIndex={-1}>

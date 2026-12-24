@@ -3,7 +3,7 @@ import { CalendarPlus, Check, Download, ExternalLink } from 'lucide-react'
 import type { Day, Depart, Stop } from '../data/trip'
 import { buildIcs, dayLinks, download } from '../lib/ics'
 
-export function CalendarMenu({ stops, depart, motel }: { stops: Stop[]; depart: Depart; motel: string }) {
+export function CalendarMenu({ stops, depart }: { stops: Stop[]; depart: Depart }) {
   const [open, setOpen] = useState(false)
   const [saved, setSaved] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -35,7 +35,7 @@ export function CalendarMenu({ stops, depart, motel }: { stops: Stop[]; depart: 
     }
   }, [open])
 
-  const days = ([1, 2] as Day[]).map((d) => ({ d, ...dayLinks(stops, depart, motel, d) }))
+  const days = ([1, 2] as Day[]).map((d) => ({ d, ...dayLinks(stops, depart, d) }))
   return (
     <div className="cal" ref={root}>
       <button ref={button} type="button" className="btn-secondary btn-small" aria-expanded={open} aria-controls="cal-menu" onClick={() => setOpen(!open)}>
@@ -49,7 +49,7 @@ export function CalendarMenu({ stops, depart, motel }: { stops: Stop[]; depart: 
           </div>
         ))}
         <div className="cal-all">
-          <button type="button" className="text-btn" onClick={() => { download('winter-loop.ics', buildIcs(stops, depart, motel), 'text/calendar;charset=utf-8'); setSaved(true) }}>
+          <button type="button" className="text-btn" onClick={() => { download('winter-loop.ics', buildIcs(stops, depart), 'text/calendar;charset=utf-8'); setSaved(true) }}>
             {saved ? <Check size={16} aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}{saved ? 'Exported .ics' : 'Export .ics With Every Stop'}
           </button>
           <p className="muted">Apple Calendar and work accounts can open this file.</p>
