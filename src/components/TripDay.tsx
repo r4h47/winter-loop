@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, Clock, Fuel, MapPin, Navigation, RotateCcw } from 'lucide-react'
-import { departures, duration, legInfo, hotel, type Day, type Depart, type Stop } from '../data/trip'
+import { departures, stayMinutes, duration, legInfo, hotel, type Day, type Depart, type Stop } from '../data/trip'
 import { easternNow, toMinutes, toTime, tripDayToday } from '../lib/clock'
 import { useStored } from '../lib/hooks'
 
@@ -82,6 +82,7 @@ export function TripDay({ stops, depart, onPlazas }: { onPlazas: (d: Day) => voi
                   <div><dt>Arrive</dt><dd>{toTime(arrive)}</dd></div>
                   <div><dt>Drive</dt><dd>{need ? duration(need) : 'None'}</dd></div>
                 </dl>
+                {stayMinutes(next) > 0 && <p className="num">Stay {duration(stayMinutes(next))} · {next.id === 'latham' ? 'Dinner ends' : 'Leave by'} {toTime(toMinutes(next.until) + s.late)}</p>}
                 <p className="today-addr"><MapPin size={16} aria-hidden="true" /><span>{address}</span></p>
                 {next.booking && <p className="muted">{next.booking}</p>}
                 {note && <p className="error" role="alert">{note}</p>}

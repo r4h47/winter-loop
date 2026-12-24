@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, Download, Printer } from 'lucide-react'
-import { departures, duration, legInfo, hotel, storm, type Depart, type Stop } from '../data/trip'
+import { guides } from '../data/guides'
+import { departures, stayMinutes, duration, legInfo, hotel, storm, type Depart, type Stop } from '../data/trip'
 import { download } from '../lib/ics'
 import { offlineReady } from '../lib/offline'
 
@@ -11,7 +12,9 @@ function lines(stops: Stop[], depart: Depart) {
     for (const s of stops.filter((x) => x.day === day)) {
       out.push(`${s.time}${s.until !== s.time ? ` to ${s.until}` : ''}  ${s.title}`, `  ${s.query}`)
       if (s.leg) out.push(`  ${s.leg.label}, leaving ${s.leg.leave}, ${s.leg.road}, ${duration(legInfo(s.leg).minutes)}`)
+      if (stayMinutes(s)) out.push('  Visit · ' + duration(stayMinutes(s)))
       out.push(`  ${s.text}`)
+      for (const [minutes, detail] of guides[s.id]?.steps ?? []) out.push(`  ${minutes} min · ${detail}`)
       if (s.booking) out.push(`  ${s.booking}`)
     }
   }

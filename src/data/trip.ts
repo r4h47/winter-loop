@@ -56,6 +56,7 @@ export const stormUrl = 'https://www.google.com/maps/dir/?api=1&origin=Lake+Plac
 export const stops: Stop[] = [
   {
     id: 'boston', day: 1, block: 'Morning', time: '6:00 AM', until: '6:00 AM', status: 'I‑90 West', title: 'Leave Boston', where: 'Boston, MA', point: 'boston',
+    photo: { name: 'boston', alt: 'Boston’s Back Bay reflected in the Charles River' },
     query: 'Boston, MA',
     text: 'Take the Mass Pike west to Exit 10 in Lee. Pack breakfast, water and fruit for the five of you.',
     booking: 'Check the E‑ZPass transponder and download maps for the Adirondacks and Northeast Kingdom.',
@@ -69,6 +70,7 @@ export const stops: Stop[] = [
   },
   {
     id: 'pittsfield', day: 1, block: 'Morning', time: '9:30 AM', until: '12:30 PM', status: 'Check hours', title: 'Onota Lake & halal lunch', where: 'Pittsfield, MA', point: 'pittsfield',
+    photo: { name: 'pittsfield', alt: 'The sundial and paths in Park Square, Pittsfield' },
     query: 'Burbank Park, Onota Lake, Pittsfield, MA',
     text: 'Walk the shore at Burbank Park or head downtown to Park Square. Around 11 AM, try North Street for a gyro or falafel to go.',
     leg: { label: 'From Stockbridge', road: 'US‑7 North', legs: ['stockbridge-pittsfield'] },
@@ -107,6 +109,7 @@ export const stops: Stop[] = [
   },
   {
     id: 'placid', day: 2, block: 'Morning', time: '8:25 AM', until: '9:00 AM', status: 'Outdoors', title: 'Mirror Lake', where: 'Lake Placid, NY', point: 'placid',
+    photo: { name: 'mirror', alt: 'View north from the public beach across Mirror Lake' },
     query: 'Mirror Lake Drive, Lake Placid, NY 12946',
     leg: { label: 'From Latham', road: 'I‑87 North to Exit 30, then NY‑73', legs: ['latham-placid'] },
     text: 'Walk the lakeside sidewalk for views of the High Peaks above the lodges. The library at 2471 Main Street is a warm-up option if you stay past 9:30 AM.',
@@ -114,6 +117,7 @@ export const stops: Stop[] = [
   },
   {
     id: 'heart', day: 2, block: 'Morning', time: '9:20 AM', until: '9:45 AM', status: 'Check access', title: 'Heart Lake & Adirondak Loj', where: 'Lake Placid, NY', point: 'heart',
+    photo: { name: 'heart', alt: 'The wooden dock and wooded shoreline at Heart Lake' },
     query: '1002 Adirondack Loj Rd, Lake Placid, NY 12946',
     leg: { label: 'From Mirror Lake', road: 'NY‑73 and Adirondack Loj Road', legs: ['placid-heart'] },
     text: 'Ask at the entrance about a brief photo stop by the log lodge on Heart Lake. If access is limited, turn back and save the time for Vermont.',
@@ -122,6 +126,7 @@ export const stops: Stop[] = [
   },
   {
     id: 'willoughby', day: 2, block: 'Afternoon', time: '2:00 PM', until: '2:30 PM', status: 'Packed lunch', title: 'Lake Willoughby', where: 'Westmore, VT', point: 'willoughby',
+    photo: { name: 'willoughby', alt: 'Lake Willoughby between Mount Hor and Mount Pisgah in autumn' },
     query: '44.716353,-72.030671', via: ['Lake Champlain Bridge, Crown Point, NY'],
     leg: { label: 'From Heart Lake', road: 'NY‑73, NY‑9N and NY‑185 over the Crown Point bridge, then VT‑17 toward I‑89, US‑2 and VT‑5A', legs: ['heart-willoughby'] },
     text: 'Stop for a packed lunch at the south end of the lake. Look up the gorge between Mount Pisgah and Mount Hor. Stay on public land near the lakeside cottages.',
@@ -144,6 +149,7 @@ export const stops: Stop[] = [
   },
   {
     id: 'bennington', day: 2, block: 'Evening', time: '6:55 PM', until: '7:45 PM', status: 'Exterior only', title: 'Battle Monument & dinner', where: 'Bennington, VT', point: 'monument',
+    photo: { name: 'monument', alt: 'Bennington Battle Monument rising above the trees' },
     query: '15 Monument Cir, Bennington, VT 05201',
     leg: { label: 'From Silk Road', road: 'Monument Avenue', legs: ['silk-monument'] },
     text: 'Pass the 306-foot stone monument on Monument Circle, then stop in town for dinner. Check road conditions toward Brattleboro and Keene before leaving.',
@@ -192,6 +198,18 @@ export const packing = [
 ]
 
 export const credits = [
+  ["Willoughby","King of Hearts","CC BY-SA 4.0","Lake Willoughby October 2021 003.jpg"],
+  ["Loj","Mwanner","CC BY-SA 3.0","ADK Loj, North Elba, NY.JPG"],
+  ["Broadway","Daniel Case","CC BY-SA 3.0","Broadway in downtown Saratoga Springs, NY.jpg"],
+  ["Egg","Albany NY","CC BY-SA 3.0","TheEgg1.JPG"],
+  ["Boston","Robbie Shade","CC BY 2.0","Boston Back Bay reflection.jpg"],
+  ["Village","Whoisjohngalt","CC BY-SA 4.0","The Congregational Church in Manchester Village Vermont.jpg"],
+  ["Heart","Mwanner","CC BY-SA 3.0","Heart Lake from the ADK Loj, North Elba, NY.JPG"],
+  ["Mirror","Mwanner","CC BY-SA 3.0","Lake Placid - Mirror Lake.jpg"],
+  ["Mirror View","Annacecchini","CC BY-SA 4.0","Mirror Lake View.jpg"],
+  ["Willoughby View","Mwparenteau","CC BY-SA 3.0","Lake Willoughby, Westmore, Vermont, 2015.jpg"],
+  ["Champlain","Niranjan Arminius","CC BY-SA 2.0","ChamplainBridgeFromCrownPT NY 20120526 (13972371801).jpg"],
+  ["Pittsfield","Kenneth C. Zirkel","CC BY-SA 4.0","Park Square, Pittsfield, Massachusetts.jpg"],
   ['Silk Road Bridge', 'John Hoey', 'CC BY 2.0', 'Silk Road Bridge (1) (16006845300).jpg'],
   ['Red Lion Inn', 'John Phelan', 'CC BY-SA 4.0', 'Red Lion Inn, 2018, Stockbridge MA.jpg'],
   ['Empire State Plaza', 'Sashimi-b', 'CC BY-SA 4.0', 'Empire State Plaza at sunset.jpg'],
@@ -230,3 +248,5 @@ const clock = (t: string) => {
 }
 /** Minutes left over between the drive and the arrival time. */
 export const buffer = (s: Stop) => (s.leg?.leave ? clock(s.time) - clock(s.leg.leave) - legInfo(s.leg).minutes : 0)
+
+export const stayMinutes = (s: Stop) => clock(s.until) - clock(s.time)

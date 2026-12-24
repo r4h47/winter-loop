@@ -145,6 +145,24 @@ h1 { max-width: 16ch; font-size: 64px; font-weight: 700; line-height: 1.1; lette
 .stop-time { font-weight: 600; line-height: 1.5; white-space: nowrap; }
 .stop-time small { display: block; font-size: 14px; font-weight: 400; line-height: 1.43; color: var(--muted); }
 .stop[data-on] .stop-time time { color: var(--primary-active); }
+.stop-time .visit-time { font-weight: 600; color: var(--ink); }
+.guide { margin-top: var(--md); }
+.guide summary { display: flex; align-items: center; gap: var(--sm); min-height: 44px; cursor: pointer; font-weight: 600; }
+.guide summary::-webkit-details-marker { display: none; }
+.guide[open] summary svg { transform: rotate(180deg); }
+.guide dl { max-width: 60ch; }
+.guide dl div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: var(--sm); padding-block: var(--md); border-top: 1px solid var(--hairline-soft); }
+.guide dt { font-size: 14px; font-weight: 600; }
+.guide dd { color: var(--body); }
+.guide a { margin-right: var(--base); }
+.gallery { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; text-align: center; gap: var(--sm); margin-top: var(--md); }
+.ledger { margin-top: var(--lg); border-block: 1px solid var(--hairline); padding-block: var(--base); }
+.ledger-line, .ledger h3, .login { display: flex; align-items: center; gap: var(--base); flex-wrap: wrap; }
+.ledger-line { justify-content: space-between; }
+.ledger h3 { font-size: 20px; gap: var(--sm); margin-bottom: var(--xs); }
+.login { margin-top: var(--base); align-items: end; }
+.login label { flex: 1 1 220px; min-width: 0; }
+.login input { display: block; width: 100%; min-height: 48px; border: 1px solid var(--border-strong); padding: var(--sm) var(--md); margin-top: var(--xs); border-radius: var(--r-sm); }
 .stop h4 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); font-size: 22px; font-weight: 500; line-height: 1.18; letter-spacing: -0.44px; }
 .badge { font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.33; letter-spacing: 0; padding: 4px 10px; border: 1px solid var(--hairline); border-radius: var(--r-full); }
 .leg { display: flex; gap: var(--sm); margin-bottom: var(--md); font-size: 14px; line-height: 1.43; color: var(--muted); }
@@ -450,7 +468,7 @@ input[aria-invalid='true'] { border-color: var(--error); }
   .tabs { width: 100%; gap: var(--base); }
   .tabs button { flex: 1; align-content: start; }
   .stop, .stop.has-photo { grid-template-columns: minmax(0, 1fr); gap: var(--sm); }
-  .stop-time { display: flex; align-items: baseline; gap: var(--sm); }
+  .stop-time { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sm); }
   .cal { position: static; }
   .cal-menu { left: 16px; right: 16px; top: calc(100% + 8px); width: auto; max-width: 400px; margin-left: auto; }
   .stop-photo { grid-row: 1; margin-bottom: var(--sm); }

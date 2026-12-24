@@ -7,6 +7,7 @@ import { Itinerary } from './components/Itinerary'
 import { RouteMap, type View } from './components/RouteMap'
 import { Stays } from './components/Stays'
 import { Packing } from './components/Packing'
+import type { Ledger } from './lib/ledger'
 import { Costs } from './components/Costs'
 import { stops, blocks, credits, totals, type Block, type Day, type Depart } from './data/trip'
 import { defaultCosts, GROUP, isCosts, planRange, readCosts } from './lib/costs'
@@ -38,17 +39,21 @@ export default function App() {
   const [ui, setUi] = useState(initial)
   const [stored, setCosts] = useStored('winter-loop:costs', defaultCosts, isCosts)
   const costs = useMemo(() => readCosts(stored) ?? defaultCosts, [stored])
+  const [ledger, setLedger] = useState<Ledger | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const shownCosts = ledger?.costs ?? costs
   const [incoming, setIncoming] = useState<ReturnType<typeof planFromHash>>(null)
   const patch = (p: Partial<Ui>) => setUi((u) => ({ ...u, ...p }))
 
   const route = totals(stops)
   const miles = Math.round(route.miles)
-  const range = planRange(miles, costs.amounts.motel)
+  const range = planRange(miles, shownCosts.amounts.motel)
   const price = `${usd(Math.round(range.low / GROUP))}–${usd(Math.round(range.high / GROUP))}`
   useEffect(() => { if (stored.amounts.activities === undefined) setCosts(costs) }, [stored, costs, setCosts])
 
   useEffect(() => {
     const q = new URLSearchParams()
+    if (new URLSearchParams(location.search).get('editor') === '1') q.set('editor', '1')
     if (ui.day === 2) q.set('day', '2')
     if (ui.block !== 'All') q.set('time', ui.block)
     if (ui.view !== 'all') q.set('view', ui.view)
@@ -119,8 +124,8 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <Nav link={() => planLink({ costs })} calendar={<CalendarMenu stops={stops} depart={ui.depart} />} />
-      {incoming && (
+      <Nav link={() => ledger ? location.origin + location.pathname : planLink({ costs })} calendar={<CalendarMenu stops={stops} depart={ui.depart} />} />
+      {!ledger && incoming && (
         <div className="incoming" role="region" aria-label="Shared plan">
           <div className="wrap">
             <p>{hotelAmount ? `Replace the saved hotel cost with ${hotelAmount}? Other expenses will stay the same.` : 'Loading this shared plan replaces the costs saved in this browser.'}</p>
@@ -136,9 +141,14 @@ export default function App() {
         <TripDay onPlazas={showPlazas} stops={stops} depart={ui.depart} />
         <Itinerary stops={stops} day={ui.day} setDay={setDay} block={ui.block} setBlock={(block) => patch({ block })} depart={ui.depart} selected={ui.stop} onShowMap={showMap} />
         <RouteMap stops={stops} view={ui.view} setView={setView} selected={ui.stop} onSelect={select} onOpen={open} track={ui.track} setTrack={setTrack} today={tripDayToday(ui.depart)} gps={gps} />
-        <Stays costs={costs} depart={ui.depart} stops={stops} />
+        <Stays costs={shownCosts} depart={ui.depart} stops={stops} />
         <Packing />
-        <Costs costs={costs} setCosts={setCosts} miles={miles} />
+        <Costs key={ledger ? 'hosted' : 'guest'} costs={shownCosts} ledger={ledger} dirty={dirty}
+          onLoad={row => { setLedger(row); setDirty(false) }}
+          setCosts={ledger ? update => {
+            setDirty(true)
+            setLedger(row => row && { ...row, costs: update(row.costs) })
+          } : setCosts} miles={miles} />
       </main>
       <footer className="footer">
         <div className="wrap">

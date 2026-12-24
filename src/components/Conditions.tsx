@@ -26,12 +26,12 @@ const sky = (c: number) =>
 
 type Reading = { text: string; detail: string }
 type State = { kind: 'early' } | { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; rows: Reading[]; at: number }
-const KEY = 'winter-loop:weather'
+const KEY = 'winter-loop:weather-c'
 
 async function load(iso: string[], signal: AbortSignal): Promise<Reading[]> {
   const q = new URLSearchParams({
     latitude: places.map((p) => p.at[0]).join(), longitude: places.map((p) => p.at[1]).join(),
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum', temperature_unit: 'fahrenheit', precipitation_unit: 'inch',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum', temperature_unit: 'celsius', precipitation_unit: 'inch',
     timezone: 'America/New_York', start_date: iso[0], end_date: iso[1],
   })
   const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal })
@@ -40,7 +40,7 @@ async function load(iso: string[], signal: AbortSignal): Promise<Reading[]> {
   return places.map((p, i) => {
     const d = data[i].daily
     const snow = d.snowfall_sum[p.day]
-    return { text: sky(d.weather_code[p.day]), detail: `${Math.round(d.temperature_2m_min[p.day])}–${Math.round(d.temperature_2m_max[p.day])} °F, ${snow >= 0.1 ? `${snow.toFixed(1)} in snow` : 'no snow'}` }
+    return { text: sky(d.weather_code[p.day]), detail: `${Math.round(d.temperature_2m_min[p.day])} to ${Math.round(d.temperature_2m_max[p.day])} °C, ${snow >= 0.1 ? `${snow.toFixed(1)} in snow` : 'no snow'}` }
   })
 }
 

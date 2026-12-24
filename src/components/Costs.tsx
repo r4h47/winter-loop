@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Check, Copy, LoaderCircle, Minus, Plus, RotateCcw, X } from 'lucide-react'
+import type { Ledger } from '../lib/ledger'
+import { LedgerAccess } from './LedgerAccess'
 import { costRows, type CostId } from '../data/trip'
 import { GROUP, levels, MAX, name as nameOf, planRange, preset, sharers, tally, toCents, type CostState, type Receipt } from '../lib/costs'
 import { useCopy } from '../lib/hooks'
 import { usd, usd2 } from '../lib/money'
 
 type Update = (f: (c: CostState) => CostState) => void
-type Props = { costs: CostState; setCosts: Update; miles: number }
+type Props = { costs: CostState; setCosts: Update; miles: number; ledger: Ledger | null; dirty: boolean; onLoad: (row: Ledger | null) => void }
 
 function SharePicker({ costs, shared, onChange, label }: { costs: CostState; shared: boolean[]; onChange: (v: boolean[]) => void; label: string }) {
   const on = sharers(shared, costs.people)
@@ -31,7 +33,8 @@ function Payers({ costs, value, onChange, label, id }: { costs: CostState; value
   )
 }
 
-export function Costs({ costs, setCosts, miles }: Props) {
+export function Costs({ costs, setCosts, miles, ledger, dirty, onLoad }: Props) {
+  const [pendingWrite, setPendingWrite] = useState(false)
   const { state, copy } = useCopy()
   const { people, mode } = costs
   const name = (i: number) => nameOf(costs, i)
@@ -60,7 +63,8 @@ export function Costs({ costs, setCosts, miles }: Props) {
       <div className="wrap">
         <h2 id="costs-h">Cost Splitter</h2>
         <p className="lede num">The original $401–$476 budget assumed 770 miles. Fuel now reflects the mapped {miles} miles. The refundable $50 deposit stays out of the split.</p>
-        <div className="cost-grid">
+        <LedgerAccess ledger={ledger} dirty={dirty} onLoad={onLoad} onBusy={setPendingWrite} />
+        <fieldset disabled={pendingWrite} className="cost-grid" aria-label="Trip amounts">
           <div className="cost-main">
             <div className="cost-modes">
               <div className="chips" role="group" aria-label="Estimate or actual costs">
@@ -113,7 +117,7 @@ export function Costs({ costs, setCosts, miles }: Props) {
                   <input key={i} type="text" name={`traveler-${i + 1}`} aria-label={`Name of traveler ${i + 1}`} autoComplete="off" spellCheck={false} maxLength={24} placeholder={`Traveler ${i + 1}…`} value={costs.names[i]} onChange={(e) => { const v = e.target.value; setCosts((c) => ({ ...c, names: c.names.map((n, j) => (j === i ? v : n)) })) }} />
                 ))}
               </div>
-              <p className="hint">Costs stay in this browser. Share Trip copies a link that carries them to the group.</p>
+              <p className="hint">{ledger ? 'Only the editor can see hosted costs. Share Trip sends the itinerary alone.' : 'Guest costs stay in this browser. A guest Share Trip link includes the guest amounts.'}</p>
             </fieldset>
           </div>
           <aside className="tally" aria-label="Split summary">
@@ -125,13 +129,14 @@ export function Costs({ costs, setCosts, miles }: Props) {
             {moves.length ? (
               <ul className="moves">{moves.map((m) => <li key={`${m.from}-${m.to}`}><span>{name(m.from)} pays {name(m.to)}</span><b className="num">{usd2(m.amount / 100)}</b></li>)}</ul>
             ) : <p className="muted">{settlement}</p>}
+            {dirty && <a className="text-btn" href="#ledger">Review & save changes</a>}
             <button type="button" className="btn-primary wide" disabled={state === 'pending'} onClick={() => copy(summary)}>
               {state === 'pending' ? <LoaderCircle className="spin" size={16} aria-hidden="true" /> : state === 'done' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
               {state === 'pending' ? 'Copying…' : state === 'done' ? 'Breakdown Copied' : 'Copy Breakdown'}
             </button>
             <p className="error" role="status">{state === 'error' ? 'Copying is blocked here. Allow clipboard access and try again.' : ''}</p>
           </aside>
-        </div>
+        </fieldset>
       </div>
     </section>
   )
@@ -149,7 +154,7 @@ function Receipts({ costs, setCosts }: { costs: CostState; setCosts: Update }) {
 
   const add = (e: FormEvent) => {
     e.preventDefault()
-    const bad = !label.trim() ? { field: 'label' as const, text: 'Name the expense, such as Dinner.' } : !toCents(amount) ? { field: 'amount' as const, text: 'Enter an amount above $0.' } : null
+    const bad = costs.receipts.length >= 60 ? { field: 'label' as const, text: 'This trip already has 60 receipts.' } : !label.trim() ? { field: 'label' as const, text: 'Name the expense, such as Dinner.' } : !toCents(amount) ? { field: 'amount' as const, text: 'Enter an amount above $0.' } : null
     setError(bad)
     if (bad) {
       document.getElementById(`receipt-${bad.field}`)?.focus()
